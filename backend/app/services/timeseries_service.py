@@ -36,9 +36,13 @@ def forecast(series: pd.Series, horizon: int = 6, holdout: int = 6) -> dict:
     sp = 12 if len(series) >= 24 else None
     seasonal = "add" if sp else None
     mape = rmse = None
-    if len(series) > holdout + 6:
+    if holdout > 0 and len(series) > holdout + 6:
         train, test = series[:-holdout], series[-holdout:]
-        pred = ExponentialSmoothing(train, trend="add", seasonal=seasonal, seasonal_periods=sp).fit().forecast(holdout)
+        backtest_sp = 12 if len(train) >= 24 else None
+        backtest_seasonal = "add" if backtest_sp else None
+        pred = ExponentialSmoothing(
+            train, trend="add", seasonal=backtest_seasonal, seasonal_periods=backtest_sp
+        ).fit().forecast(holdout)
         mape = float(np.mean(np.abs((test.to_numpy() - pred.to_numpy()) / test.to_numpy())) * 100)
         rmse = float(np.sqrt(np.mean((test.to_numpy() - pred.to_numpy()) ** 2)))
     model = ExponentialSmoothing(series, trend="add", seasonal=seasonal, seasonal_periods=sp).fit()
